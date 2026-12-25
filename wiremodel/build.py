@@ -77,7 +77,7 @@ def report_md(system: dict, res: dict, lib=None) -> str:
     for lid, r in res["links"].items():
         model = ms[lid]
         L += [f"## Link: {r['label']} (`{lid}`, {r['type']})", "", f"![{lid}](link-{lid}.svg)", ""]
-        rows = [["Check", "Limit", "Typical", "Worst", "Simulated (typical / worst)", "Verdict"]]
+        rows = [["Check", "Limit", "Typical", "Worst", "Simulated (typical / worst deck)", "Verdict"]]
         for c in r["checks"]:
             sim = []
             for corner in ("typ", "worst"):
@@ -104,7 +104,8 @@ def report_md(system: dict, res: dict, lib=None) -> str:
             rows.append([f"`{name}`", fmt(quantity.typ, quantity.unit), rng, quantity.label,
                          "; ".join(x for x in (quantity.source, quantity.date, quantity.note) if x)])
         L += _table(rows) + [""]
-        L += [f"Decks: `decks/{lid}__typ.cir`, `decks/{lid}__worst.cir` (least margin on `{r['worst_deck_for']}`).", ""]
+        L += [f"Decks: `decks/{lid}__typ.cir`, `decks/{lid}__worst.cir`. The worst deck uses the values that give the least "
+              f"margin on `{r['worst_deck_for']}`, so its figures for the other checks are not their worst.", ""]
     if system.get("boards"):
         L += ["## Boards", ""]
         for bid, board in system["boards"].items():

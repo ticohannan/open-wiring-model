@@ -58,4 +58,4 @@ The drawings are block drawings with every value written on them, not symbol sch
 
 ## State
 
-The formulas are tested against hand calculation. The comparison of each deck with its formulas runs in CI, where ngspice is installed. Nothing here has been compared with a measurement yet.
+The formulas are tested against hand calculation, and CI runs every deck of the example in ngspice and compares it with the formulas. Nothing here has been compared with a measurement yet.
