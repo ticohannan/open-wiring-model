@@ -26,7 +26,7 @@ jobs:
       - name: Tests (the ngspice tests must run here)
         env:
           WIREMODEL_NEED_NGSPICE: "1"
-        run: python -m pytest -q
+        run: python -m pytest -q -rP
       - name: Build the example
         run: |
           python -m wiremodel build examples/two-loggers.json out

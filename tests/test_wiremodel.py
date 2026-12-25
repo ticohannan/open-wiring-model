@@ -214,18 +214,23 @@ def test_parse_measurements():
 def test_ngspice_agrees_with_the_formulas():
     assert ngspice.find(), "ngspice is required for this run"
     res = build.results(load(EXAMPLE))
+    failed = {f"{lid}/{corner}": sim.get("error") for lid, r in res["links"].items()
+              for corner, sim in r["simulated"].items() if not sim["ran"]}
+    assert not failed, failed
+    seen = {lid: {"calculated": {c["check"]: c["typ"] for c in r["checks"] if "typ" in c},
+                  "simulated": r["simulated"]["typ"]["values"]} for lid, r in res["links"].items()}
+    print(json.dumps(seen, indent=1))
     for lid, r in res["links"].items():
-        sim = r["simulated"]["typ"]
-        assert sim["ran"], f"{lid}: {sim.get('error')}"
+        sim = r["simulated"]["typ"]["values"]
         for c in r["checks"]:
-            if c["check"] in sim["values"] and c["check"] in ("idle_v", "low_v", "v_peak", "high_margin_v"):
-                assert sim["values"][c["check"]] == pytest.approx(c["typ"], rel=0.05, abs=0.02), (lid, c["check"])
+            if c["check"] in sim and c["check"] in ("idle_v", "low_v", "v_peak", "high_margin_v"):
+                assert sim[c["check"]] == pytest.approx(c["typ"], rel=0.05, abs=0.02), (lid, c["check"], seen[lid])
     rs = res["links"]["rs485"]
-    assert rs["simulated"]["typ"]["values"]["release_frac"] == pytest.approx(rs["typ"]["release_frac"], rel=0.25, abs=0.03)
+    assert rs["simulated"]["typ"]["values"]["release_frac"] == pytest.approx(rs["typ"]["release_frac"], rel=0.25, abs=0.03), seen["rs485"]
     feed_r = res["links"]["feed_far"]
-    assert feed_r["simulated"]["typ"]["values"]["v_dip"] >= feed_r["typ"]["v_dip"] - 0.01   # the formula is a bound
+    assert feed_r["simulated"]["typ"]["values"]["v_dip"] >= feed_r["typ"]["v_dip"] - 0.01, seen["feed_far"]   # the formula is a bound
     pps = res["links"]["pps"]
-    assert pps["simulated"]["typ"]["values"]["skew_s"] == pytest.approx(pps["typ"]["skew_s"], abs=5e-9)
+    assert pps["simulated"]["typ"]["values"]["skew_s"] == pytest.approx(pps["typ"]["skew_s"], abs=5e-9), seen["pps"]
 
 
 # ---- proposals -----------------------------------------------------------

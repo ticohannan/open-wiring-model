@@ -26,7 +26,7 @@ def _simulate(model, values: dict, deck_text: str) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         deck = Path(tmp) / "deck.cir"
         deck.write_text(deck_text, encoding="utf-8")
-        run = ngspice.run(deck)
+        run = ngspice.run(deck, timeout_s=120)
         if not run["ran"]:
             return {"ran": False, "error": run["error"]}
         try:

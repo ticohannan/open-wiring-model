@@ -92,6 +92,25 @@ def _header(title: str, model: LinkModel, v: dict[str, float]) -> list[str]:
     return out
 
 
+def _ladder(name: str, a: str, b: str, z0: float, td: float, r: float, t_edge: float, most: int = 24) -> list[str]:
+    """A cable of impedance ``z0``, delay ``td`` and loop resistance ``r`` as a ladder from node a to node b.
+
+    Sections are no longer than a third of the edge time, so the ladder carries the edge as the
+    cable would; an RS485 bit is thousands of times longer than the cable, and a ladder keeps
+    the simulation's time step from being set by the cable's delay.
+    """
+    n = max(1, min(most, math.ceil(td / max(t_edge / 3, 1e-12))))
+    out, prev = [], a
+    for k in range(n):
+        mid, nxt = f"{name}_r{k}", (b if k == n - 1 else f"{name}_n{k}")
+        out += [f"R{name}_{k} {prev} {mid} {_num(max(r / n, 1e-4))}",
+                f"L{name}_{k} {mid} {nxt} {_num(z0 * td / n)}",
+                f"C{name}_{k} {nxt} 0 {_num(td / z0 / n)}"]
+        prev = nxt
+    return out
+
+
+
 # ---------------------------------------------------------------------------
 # RS485
 # ---------------------------------------------------------------------------
@@ -200,13 +219,14 @@ def rs485(link_id: str, link: dict, lib: Library, labels: dict[str, str] | None 
         z0, dly = v["cable.z0"], v["cable.delay"]
         L = _header(title, m, v)
         L += ["* node voltages are A minus B (differential equivalent circuit)",
+              "* the cable is a ladder of inductors and capacitors, in sections shorter than a third of the edge",
               f"* station '{drv['id']}' sends one 0 bit at {_num(t0)} s and lets go",
               f"Vctl ctl 0 PULSE(0 1 {_num(t0)} {_num(te)} {_num(te)} {_num(bit - te)} {_num(100 * bit)})"]
         for i, s in enumerate(S):
             n, tap = f"s{i}", f"n{i}"
             mod = s["mod"]
             if s["stub"] and v[s["stub"]] * dly >= 0.05e-9:
-                L.append(f"Tstub{i} {tap} 0 {n} 0 Z0={_num(z0)} TD={_num(v[s['stub']] * dly)}")
+                L += _ladder(f"stub{i}", tap, n, z0, v[s["stub"]] * dly, 2 * v["cable.r"] * v[s["stub"]], te)
             else:
                 L.append(f"Rstub{i} {tap} {n} 1m")
             L.append(f"Rrx{i} {n} 0 {_num(v[f'{mod}.r_in'])}")
@@ -229,8 +249,7 @@ def rs485(link_id: str, link: dict, lib: Library, labels: dict[str, str] | None 
                           f"{_num(bit - te)} {_num(100 * bit)})", f"Rdrv drv {n} {_num(v[f'{mod}.r_out'])}"]
         for i in range(len(segs)):
             ln = v[f"seg{i}.length"]
-            L.append(f"Rseg{i} n{i} m{i} {_num(max(2 * v['cable.r'] * ln, 1e-3))}")
-            L.append(f"Tseg{i} m{i} 0 n{i + 1} 0 Z0={_num(z0)} TD={_num(max(ln * dly, 0.05e-9))}")
+            L += _ladder(f"seg{i}", f"n{i}", f"n{i + 1}", z0, max(ln * dly, 0.05e-9), 2 * v["cable.r"] * ln, te)
         step = max(min(te / 4, bit / 2000), 0.2e-9)
         stop = t0 + bit + min(max(3 * bit, 8 * evaluate(v)["tau_s"]), 40 * bit)
         L += [".control", "set noaskquit", f"tran {_num(step)} {_num(stop)}"]

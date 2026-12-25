@@ -17,7 +17,7 @@ A deck is plain text. Its head lists every parameter value it was written with a
 
 ## `rs485`
 
-**Circuit.** Differential: every node voltage is A minus B. The cable between neighbouring stations is a lossless line with the cable's impedance and delay, with the conductors' resistance as one resistor per segment. Each station hangs on a stub (a short line) and consists of the receiver's resistance and capacitance, the termination when switched on, and bias resistors to the station's supply. The first powered station drives one 0 bit and lets go.
+**Circuit.** Differential: every node voltage is A minus B. The cable between neighbouring stations is a ladder of inductors, capacitors and the conductors' resistance, with the cable's impedance and delay, in sections shorter than a third of the driver's edge. Each station hangs on a stub (a short ladder) and consists of the receiver's resistance and capacitance, the termination when switched on, and bias resistors to the station's supply. The first powered station drives one 0 bit and lets go.
 
 For a module whose `drive` is `low_only` (automatic direction: the driver is on only while a 0 is sent) the driver is a source behind a switch. For `both` it is a source that swings both ways behind a resistor.
 
