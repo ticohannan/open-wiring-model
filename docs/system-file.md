@@ -114,5 +114,6 @@ Each input has its own run from the source. `series_ohm` at the link is a resist
 | `link-<id>.svg` | One link with every quantity and the calculated checks |
 | `decks/<link>__typ.cir` | ngspice deck at the typical values |
 | `decks/<link>__worst.cir` | ngspice deck at the values that give the least margin |
+| `waves-<link>.svg` | The voltages the two decks gave, with the levels the checks use; only when ngspice ran |
 | `report.md` | Everything in one page |
 | `results.json` | The same as data, with the fingerprint of the system file it was made from |

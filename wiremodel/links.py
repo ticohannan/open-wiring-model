@@ -57,6 +57,15 @@ class LinkModel:
     spans: list[dict] = field(default_factory=list)     # {"lines": [(text, label)]} between columns i and i+1
     layout: str = "line"                                # "line" (stations along a cable) or "star"
     notes: list[str] = field(default_factory=list)
+    traces: list[str] = field(default_factory=list)     # names of the voltages a deck writes, in order
+
+    def marks(self, v: dict[str, float]) -> list[tuple[str, float]]:
+        """Levels worth a line on a plot of the deck's voltages: (label, volts)."""
+        return []
+
+    def window(self, v: dict[str, float]) -> tuple[float, float] | None:
+        """The stretch of the simulation worth plotting, in seconds; ``None`` for all of it."""
+        return None
 
     def typ(self) -> dict[str, float]:
         return {k: v.typ for k, v in self.params.items()}
@@ -272,6 +281,9 @@ def rs485(link_id: str, link: dict, lib: Library, labels: dict[str, str] | None 
         return out
 
     m.deck, m.simulated = deck, simulated
+    m.traces = [labels.get(s["id"], s["id"]) for s in S]
+    m.marks = lambda v: [("read as 1 above", thr), ("read as 0 below", -thr)]
+    m.window = lambda v: (1.5 * bit, 2 * bit + bit + min(max(3 * bit, 8 * evaluate(v)["tau_s"]), 40 * bit))
 
     for i, s in enumerate(S):
         mod = s["mod"]
@@ -468,6 +480,9 @@ def pulse(link_id: str, link: dict, lib: Library, labels: dict[str, str] | None 
                 "recross_s": max(b - a for a, b in zip(first, last)) if ok else BIG}
 
     m.deck, m.simulated = deck, simulated
+    m.traces = ["at the source"] + [labels.get(r["id"], r["id"]) for r in runs]
+    m.marks = lambda v: [("threshold", max(v[f"{r['mod']}.v_ih"] for r in runs)),
+                         ("input limit", min(v[f"{r['mod']}.v_max"] for r in runs))]
 
     m.columns.append({"title": labels.get(src.get("board", ""), src.get("board", "source")),
                       "lines": [(lib.modules[smod].get("name", smod), ""), _line("high level", P[f"{smod}.v_high"]),
@@ -558,6 +573,14 @@ def feed(link_id: str, link: dict, lib: Library, labels: dict[str, str] | None =
         return {"v_peak": meas["v_after"], "v_dip": meas["v_lowest"], "v_typ": meas["v_before"]}
 
     m.deck, m.simulated = deck, simulated
+    m.traces = ["at the load"]
+    m.marks = lambda v: [("the load's minimum", v[f"{lmod}.v_min"])]
+
+    def window(v):
+        period = 2 * math.pi * math.sqrt(parts(v)[1] * v[f"{lmod}.c_bulk"])
+        return 15 * period, 45 * period
+
+    m.window = window
     m.columns = [
         {"title": labels.get(src.get("board", ""), src.get("board", "supply")),
          "lines": [(lib.modules[smod].get("name", smod), ""), _line("output", P[f"{smod}.volts"]),

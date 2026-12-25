@@ -30,15 +30,39 @@ def _simulate(model, values: dict, deck_text: str) -> dict:
         if not run["ran"]:
             return {"ran": False, "error": run["error"]}
         try:
-            return {"ran": True, "values": model.simulated(run["measurements"], values)}
+            out = {"ran": True, "values": model.simulated(run["measurements"], values)}
         except KeyError as e:
             return {"ran": False, "error": f"measurement {e} missing from the output"}
+        waves = Path(tmp) / "waves.data"
+        if waves.exists():
+            out["waves"] = _thin(ngspice.read_waves(waves)[1], model.window(values))
+        return out
+
+
+def _thin(rows: list[list[float]], window, most: int = 1200) -> list[list[float]]:
+    """The rows inside the window, thinned for drawing: per bucket of time the first row and the
+    rows holding each column's lowest and highest value, so that a short spike is kept."""
+    if window:
+        rows = [r for r in rows if window[0] <= r[0] <= window[1]] or rows
+    if len(rows) <= most:
+        return rows
+    size = len(rows) / (most / 4)
+    out, i = [], 0.0
+    while int(i) < len(rows):
+        bucket = rows[int(i):int(i + size)] or [rows[int(i)]]
+        keep = {0, len(bucket) - 1}
+        for col in range(1, len(bucket[0])):
+            vals = [r[col] for r in bucket]
+            keep |= {vals.index(min(vals)), vals.index(max(vals))}
+        out += [bucket[k] for k in sorted(keep)]
+        i += size
+    return out
 
 
 def results(system: dict, lib=None, simulate: bool = True) -> dict:
     lib = lib or library_for(system)
     out = {"schema": "wiremodel.results/1", "name": system.get("name", ""), "fingerprint": fingerprint(system),
-           "problems": problems(system, lib), "ngspice": bool(ngspice.find()) and simulate, "links": {}, "decks": {}}
+           "problems": problems(system, lib), "ngspice": bool(ngspice.find()) and simulate, "links": {}, "decks": {}, "waves": {}}
     if any(p.startswith("link") for p in out["problems"]):
         return out
     for lid, model in models(system, lib).items():
@@ -49,7 +73,11 @@ def results(system: dict, lib=None, simulate: bool = True) -> dict:
         res["simulated"] = {}
         if out["ngspice"]:
             for corner, values in (("typ", model.typ()), ("worst", worst)):
-                res["simulated"][corner] = _simulate(model, values, decks[corner])
+                sim = _simulate(model, values, decks[corner])
+                waves = sim.pop("waves", None)
+                if waves:
+                    out["waves"].setdefault(lid, {})[corner] = {"rows": waves, "marks": model.marks(values)}
+                res["simulated"][corner] = sim
         res.pop("worst_values")
         res["worst_deck_for"] = which
         res["params"] = {k: v.as_dict() for k, v in model.params.items()}
@@ -104,6 +132,8 @@ def report_md(system: dict, res: dict, lib=None) -> str:
             rows.append([f"`{name}`", fmt(quantity.typ, quantity.unit), rng, quantity.label,
                          "; ".join(x for x in (quantity.source, quantity.date, quantity.note) if x)])
         L += _table(rows) + [""]
+        if res["waves"].get(lid):
+            L += [f"![{lid} simulated](waves-{lid}.svg)", ""]
         L += [f"Decks: `decks/{lid}__typ.cir`, `decks/{lid}__worst.cir`. The worst deck uses the values that give the least "
               f"margin on `{r['worst_deck_for']}`, so its figures for the other checks are not their worst.", ""]
     if system.get("boards"):
@@ -130,8 +160,10 @@ def files(system: dict, lib=None, simulate: bool = True) -> dict[str, str]:
         out[f"link-{lid}.svg"] = draw.link_svg(model, res["links"][lid])
         for corner, text in res["decks"][lid].items():
             out[f"decks/{lid}__{corner}.cir"] = text
+        if res["waves"].get(lid):
+            out[f"waves-{lid}.svg"] = draw.waves_svg(model, res["waves"][lid], res["links"][lid]["worst_deck_for"])
     out["report.md"] = report_md(system, res, lib)
-    slim = {k: v for k, v in res.items() if k != "decks"}
+    slim = {k: v for k, v in res.items() if k not in ("decks", "waves")}
     out["results.json"] = json.dumps(slim, indent=1, ensure_ascii=False) + "\n"
     return out
 

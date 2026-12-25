@@ -214,6 +214,9 @@ def test_parse_measurements():
 def test_ngspice_agrees_with_the_formulas():
     assert ngspice.find(), "ngspice is required for this run"
     res = build.results(load(EXAMPLE))
+    made = build.files(load(EXAMPLE))
+    assert {"waves-rs485.svg", "waves-pps.svg", "waves-feed_far.svg"} <= set(made)
+    assert "<polyline" in made["waves-pps.svg"] and "waves-rs485.svg" in made["report.md"]
     failed = {f"{lid}/{corner}": sim.get("error") for lid, r in res["links"].items()
               for corner, sim in r["simulated"].items() if not sim["ran"]}
     assert not failed, failed

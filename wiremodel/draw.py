@@ -288,3 +288,51 @@ def _worst_status(result: dict | None) -> str:
     order = ["fails", "depends", "ok"]
     seen = [r["status"] for r in result["checks"] if r["kind"] == "check" and r["status"] in order]
     return min(seen, key=order.index) if seen else ""
+
+
+# ---------------------------------------------------------------------------
+
+def waves_svg(model: LinkModel, waves: dict[str, dict], worst_for: str = "") -> str:
+    """The voltages a link's decks gave, one panel per deck, with the levels that matter drawn in."""
+    from .quantity import fmt
+    pw, ph, left, gap = 620, 190, 62, 58
+    titles = {"typ": "typical values", "worst": f"values with the least margin on '{worst_for}'" if worst_for else "worst case"}
+    body = [_t(16, 24, f"{model.label}: simulated", 15, weight="bold"),
+            _t(16, 41, "voltages from the ngspice decks; dashed lines are the levels the checks use", 10, GREY)]
+    y0 = 64
+    for corner, data in waves.items():
+        rows, marks = data["rows"], data["marks"]
+        t0, t1 = rows[0][0], rows[-1][0]
+        vals = [x for r in rows for x in r[1:]] + [m[1] for m in marks]
+        lo, hi = min(vals), max(vals)
+        pad = (hi - lo) * 0.06 or 0.1
+        lo, hi = lo - pad, hi + pad
+
+        def X(t, t0=t0, t1=t1):
+            return left + (t - t0) / ((t1 - t0) or 1) * pw
+
+        def Y(v, lo=lo, hi=hi, y0=y0):
+            return y0 + ph - (v - lo) / (hi - lo) * ph
+
+        body.append(_t(left, y0 - 8, titles.get(corner, corner), 11, weight="bold"))
+        body.append(f'<rect x="{left}" y="{y0}" width="{pw}" height="{ph}" fill="#fbfcfd" stroke="{LINE}"/>')
+        for k in range(5):
+            v = lo + (hi - lo) * k / 4
+            body.append(f'<line x1="{left}" y1="{Y(v):.1f}" x2="{left + pw}" y2="{Y(v):.1f}" stroke="#e4e7eb"/>')
+            body.append(_t(left - 6, Y(v) + 4, f"{v:.2f} V", 9.5, GREY, anchor="end"))
+            t = t0 + (t1 - t0) * k / 4
+            body.append(_t(X(t), y0 + ph + 14, fmt(t - t0, "s"), 9.5, GREY, anchor="middle"))
+        for label, level in marks:
+            body.append(f'<line x1="{left}" y1="{Y(level):.1f}" x2="{left + pw}" y2="{Y(level):.1f}" stroke="{STATUS["fails"]}" '
+                        f'stroke-dasharray="5 4" stroke-width="1"/>')
+            body.append(_t(left + pw - 4, Y(level) - 3, f"{label}: {fmt(level, 'V')}", 9.5, STATUS["fails"], anchor="end"))
+        for col in range(1, len(rows[0])):
+            pts = " ".join(f"{X(r[0]):.1f},{Y(r[col]):.1f}" for r in rows)
+            colour = WIRE_COLOURS[(col - 1) % len(WIRE_COLOURS)]
+            body.append(f'<polyline points="{pts}" fill="none" stroke="{colour}" stroke-width="1.3"/>')
+            name = model.traces[col - 1] if col - 1 < len(model.traces) else f"trace {col}"
+            body.append(f'<line x1="{left + pw + 14}" y1="{y0 + 4 + 16 * col:.1f}" x2="{left + pw + 34}" y2="{y0 + 4 + 16 * col:.1f}" '
+                        f'stroke="{colour}" stroke-width="2"/>')
+            body.append(_t(left + pw + 40, y0 + 8 + 16 * col, name, 10.5))
+        y0 += ph + gap
+    return _svg(left + pw + 230, y0 - 20, body, f"{model.label}: simulated voltages")
