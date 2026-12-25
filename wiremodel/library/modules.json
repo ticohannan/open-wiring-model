@@ -1,0 +1,350 @@
+{
+  "xy485": {
+    "name": "XY-485 TTL to RS485 module, automatic direction",
+    "kind": "transceiver",
+    "blackbox": "No maker data sheet or schematic. Chip marked MAX485 on sellers' photos, not confirmed. Everything below except the termination value is assumed until measured on one module.",
+    "ports": {
+      "bus": {
+        "kind": "rs485",
+        "drive": "low_only",
+        "drive_note": "assumed: boards of this kind enable the driver only while the TXD input is low, so a 1 and the idle state are held by the bias resistors alone",
+        "vcc": {
+          "typ": 3.3,
+          "unit": "V",
+          "label": "assumed",
+          "note": "the supply the module is run from"
+        },
+        "v_open": {
+          "typ": 3.0,
+          "min": 2.0,
+          "max": 3.3,
+          "unit": "V",
+          "label": "assumed",
+          "note": "driver's differential output with no load"
+        },
+        "r_out": {
+          "typ": 50,
+          "min": 20,
+          "max": 120,
+          "unit": "ohm",
+          "label": "assumed",
+          "note": "driver's differential output resistance"
+        },
+        "t_edge": {
+          "typ": 1.5e-08,
+          "min": 3e-09,
+          "max": 4e-08,
+          "unit": "s",
+          "label": "assumed"
+        },
+        "r_in": {
+          "typ": 24000,
+          "min": 24000,
+          "max": 192000,
+          "unit": "ohm",
+          "label": "assumed",
+          "note": "between A and B with the driver off: two inputs of one unit load (12 kΩ each, TIA-485) or lighter"
+        },
+        "c_in": {
+          "min": 1.5e-11,
+          "max": 5e-10,
+          "unit": "F",
+          "label": "assumed",
+          "note": "between A and B: chip, protection diodes, board"
+        },
+        "bias": {
+          "min": 2000,
+          "max": 100000,
+          "unit": "ohm",
+          "label": "assumed",
+          "note": "sum of the pull-up on A and the pull-down on B; measure both with the module unpowered"
+        },
+        "termination": {
+          "typ": 120,
+          "unit": "ohm",
+          "label": "documented",
+          "source": "seller's page: built-in 120 Ω by jumper R0"
+        },
+        "threshold": {
+          "typ": 0.2,
+          "unit": "V",
+          "label": "documented",
+          "source": "TIA-485: a receiver reads a 1 above +200 mV and a 0 below -200 mV"
+        }
+      }
+    }
+  },
+  "rs485_generic": {
+    "name": "RS485 transceiver with driver enable and a fail-safe receiver",
+    "kind": "transceiver",
+    "ports": {
+      "bus": {
+        "kind": "rs485",
+        "drive": "both",
+        "failsafe": true,
+        "failsafe_note": "assumed: the receiver reads an open or idle line as a 1, as most current parts do; check the part's data sheet",
+        "vcc": {
+          "typ": 3.3,
+          "unit": "V",
+          "label": "assumed"
+        },
+        "v_open": {
+          "typ": 3.0,
+          "min": 2.0,
+          "max": 3.3,
+          "unit": "V",
+          "label": "assumed"
+        },
+        "r_out": {
+          "typ": 50,
+          "min": 20,
+          "max": 120,
+          "unit": "ohm",
+          "label": "assumed"
+        },
+        "t_edge": {
+          "typ": 1.5e-08,
+          "min": 3e-09,
+          "max": 1e-07,
+          "unit": "s",
+          "label": "assumed"
+        },
+        "r_in": {
+          "typ": 24000,
+          "min": 24000,
+          "max": 192000,
+          "unit": "ohm",
+          "label": "assumed"
+        },
+        "c_in": {
+          "min": 1.5e-11,
+          "max": 1e-10,
+          "unit": "F",
+          "label": "assumed"
+        },
+        "termination": {
+          "typ": 120,
+          "unit": "ohm",
+          "label": "assumed"
+        },
+        "threshold": {
+          "typ": 0.2,
+          "unit": "V",
+          "label": "documented",
+          "source": "TIA-485"
+        }
+      }
+    }
+  },
+  "teensy41": {
+    "name": "Teensy 4.1",
+    "kind": "controller",
+    "blackbox": "PJRC publishes a schematic and a pinout card; the processor's limits are in NXP's i.MX RT1060 data sheet. Values here are the ones a link model needs.",
+    "ports": {
+      "gpio_in": {
+        "kind": "logic_in",
+        "v_ih": {
+          "typ": 2.31,
+          "unit": "V",
+          "label": "assumed",
+          "note": "0.7 x 3.3 V, the usual CMOS level; check against the NXP data sheet"
+        },
+        "v_il": {
+          "typ": 0.99,
+          "unit": "V",
+          "label": "assumed",
+          "note": "0.3 x 3.3 V; check against the NXP data sheet"
+        },
+        "v_max": {
+          "typ": 3.6,
+          "unit": "V",
+          "label": "assumed",
+          "note": "supply plus 0.3 V; pins are not 5 V tolerant (PJRC)"
+        },
+        "c_in": {
+          "typ": 5e-12,
+          "min": 2e-12,
+          "max": 1.5e-11,
+          "unit": "F",
+          "label": "assumed",
+          "note": "pin, pad and header"
+        }
+      },
+      "gpio_out": {
+        "kind": "logic_out",
+        "v_high": {
+          "typ": 3.3,
+          "unit": "V",
+          "label": "documented",
+          "source": "PJRC Teensy 4.1 page"
+        },
+        "r_out": {
+          "typ": 40,
+          "min": 20,
+          "max": 150,
+          "unit": "ohm",
+          "label": "assumed",
+          "note": "depends on the drive strength set in software"
+        },
+        "t_edge": {
+          "typ": 3e-09,
+          "min": 1e-09,
+          "max": 1e-08,
+          "unit": "s",
+          "label": "assumed"
+        }
+      },
+      "VIN": {
+        "kind": "supply_in",
+        "v_min": {
+          "typ": 3.6,
+          "unit": "V",
+          "label": "assumed",
+          "note": "PJRC gives 3.6 to 5.5 V for VIN; check"
+        },
+        "v_max": {
+          "typ": 5.5,
+          "unit": "V",
+          "label": "assumed",
+          "note": "PJRC gives 3.6 to 5.5 V for VIN; check"
+        },
+        "i_typ": {
+          "typ": 0.15,
+          "min": 0.1,
+          "max": 0.2,
+          "unit": "A",
+          "label": "assumed"
+        },
+        "i_peak": {
+          "typ": 0.3,
+          "min": 0.2,
+          "max": 0.5,
+          "unit": "A",
+          "label": "assumed",
+          "note": "with sensors and a card that is writing"
+        },
+        "c_bulk": {
+          "min": 4.7e-06,
+          "max": 0.0001,
+          "unit": "F",
+          "label": "assumed",
+          "note": "capacitance on VIN at the board"
+        }
+      }
+    }
+  },
+  "rpi5": {
+    "name": "Raspberry Pi 5",
+    "kind": "controller",
+    "blackbox": "Only reduced schematics are published. GPIO is driven by the RP1 chip at 3.3 V.",
+    "ports": {
+      "gpio_in": {
+        "kind": "logic_in",
+        "v_ih": {
+          "typ": 2.0,
+          "min": 2.0,
+          "max": 2.31,
+          "unit": "V",
+          "label": "assumed",
+          "note": "check against the RP1 data sheet"
+        },
+        "v_il": {
+          "typ": 0.8,
+          "unit": "V",
+          "label": "assumed"
+        },
+        "v_max": {
+          "typ": 3.6,
+          "unit": "V",
+          "label": "assumed"
+        },
+        "c_in": {
+          "typ": 5e-12,
+          "min": 2e-12,
+          "max": 1.5e-11,
+          "unit": "F",
+          "label": "assumed"
+        }
+      },
+      "gpio_out": {
+        "kind": "logic_out",
+        "v_high": {
+          "typ": 3.3,
+          "unit": "V",
+          "label": "assumed"
+        },
+        "r_out": {
+          "typ": 40,
+          "min": 20,
+          "max": 150,
+          "unit": "ohm",
+          "label": "assumed"
+        },
+        "t_edge": {
+          "typ": 3e-09,
+          "min": 1e-09,
+          "max": 1e-08,
+          "unit": "s",
+          "label": "assumed"
+        }
+      }
+    }
+  },
+  "gps_pps": {
+    "name": "GPS receiver board with a PPS output",
+    "kind": "sensor",
+    "blackbox": "The output stage is inside the receiver module; level and strength vary between boards.",
+    "ports": {
+      "PPS": {
+        "kind": "logic_out",
+        "v_high": {
+          "typ": 3.3,
+          "min": 2.8,
+          "max": 3.3,
+          "unit": "V",
+          "label": "assumed",
+          "note": "some receivers put out 2.8 V; measure with a meter while the pulse is stretched or with a scope"
+        },
+        "r_out": {
+          "typ": 50,
+          "min": 20,
+          "max": 300,
+          "unit": "ohm",
+          "label": "assumed"
+        },
+        "t_edge": {
+          "typ": 5e-09,
+          "min": 1e-09,
+          "max": 5e-08,
+          "unit": "s",
+          "label": "assumed"
+        }
+      }
+    }
+  },
+  "supply_5v": {
+    "name": "Regulated 5 V supply",
+    "kind": "supply",
+    "ports": {
+      "out": {
+        "kind": "supply_out",
+        "volts": {
+          "typ": 5.0,
+          "min": 4.75,
+          "max": 5.25,
+          "unit": "V",
+          "label": "assumed",
+          "note": "5 % tolerance"
+        },
+        "r_out": {
+          "typ": 0.05,
+          "min": 0.01,
+          "max": 0.2,
+          "unit": "ohm",
+          "label": "assumed",
+          "note": "includes its own lead"
+        }
+      }
+    }
+  }
+}

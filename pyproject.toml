@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wiremodel"
+version = "0.1.0"
+description = "Wiring models from configuration files: board and system drawings, checks with labelled unknowns, ngspice decks"
+license = {text = "BSD-3-Clause"}
+authors = [{name = "Tico Hannan"}]
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["wiremodel"]
+
+[tool.setuptools.package-data]
+wiremodel = ["library/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

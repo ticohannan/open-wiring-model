@@ -1,0 +1,20 @@
+{
+  "cat5e_pair": {
+    "name": "One twisted pair of a category 5e patch cable",
+    "z0": {"typ": 100, "min": 85, "max": 115, "unit": "ohm", "label": "assumed", "note": "category 5e is specified as 100 Ω ± 15 %; check the standard or the cable's sheet"},
+    "delay": {"typ": 5.0e-9, "min": 4.6e-9, "max": 5.7e-9, "unit": "s/m", "label": "assumed", "note": "about two thirds of the speed of light"},
+    "r": {"typ": 0.094, "min": 0.084, "max": 0.15, "unit": "ohm/m", "label": "assumed", "note": "one conductor: 24 AWG solid is 0.084 Ω/m, stranded patch cable is higher"}
+  },
+  "jumper_pair": {
+    "name": "Two loose jumper wires side by side",
+    "z0": {"min": 100, "max": 300, "unit": "ohm", "label": "assumed", "note": "depends on the spacing, which is not controlled"},
+    "delay": {"typ": 4.0e-9, "min": 3.4e-9, "max": 5.0e-9, "unit": "s/m", "label": "assumed"},
+    "r": {"typ": 0.1, "min": 0.05, "max": 0.3, "unit": "ohm/m", "label": "assumed", "note": "one wire; contact resistance of the sockets comes on top"}
+  },
+  "twin_lead_18awg": {
+    "name": "Two-conductor 18 AWG power lead",
+    "z0": {"min": 80, "max": 200, "unit": "ohm", "label": "assumed"},
+    "delay": {"typ": 5.0e-9, "min": 4.0e-9, "max": 6.0e-9, "unit": "s/m", "label": "assumed"},
+    "r": {"typ": 0.021, "min": 0.021, "max": 0.025, "unit": "ohm/m", "label": "assumed", "note": "one conductor: 18 AWG copper"}
+  }
+}

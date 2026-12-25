@@ -1,0 +1,101 @@
+{
+  "schema": "wiremodel/1",
+  "name": "Example: two loggers, a small computer and a laptop",
+  "boards": {
+    "logger_far": {
+      "label": "Far logger",
+      "construction": "protoboard with jumpers",
+      "controller": {"module": "teensy41", "label": "Teensy 4.1"},
+      "parts": {
+        "rs485": {"module": "xy485", "label": "XY-485", "blackbox": true},
+        "cable": {"label": "Cable breakout"}
+      },
+      "wires": [
+        {"from": ["controller", "1"], "to": ["rs485", "TXD"], "signal": "tx"},
+        {"from": ["controller", "0"], "to": ["rs485", "RXD"], "signal": "rx"},
+        {"from": ["controller", "3.3V"], "to": ["rs485", "VCC"], "signal": "3.3 V"},
+        {"from": ["controller", "GND"], "to": ["rs485", "GND"], "signal": "ground"},
+        {"from": ["controller", "3"], "to": ["cable", "pair 4: PPS"], "signal": "pps", "label": "assumed"},
+        {"from": ["controller", "VIN"], "to": ["cable", "pairs 2 and 3: +5 V"], "signal": "5 V", "via": "0.5 A fuse", "label": "assumed"}
+      ]
+    },
+    "logger_near": {
+      "label": "Near logger",
+      "construction": "protoboard with jumpers",
+      "controller": {"module": "teensy41", "label": "Teensy 4.1"},
+      "parts": {"rs485": {"module": "xy485", "label": "XY-485", "blackbox": true}},
+      "wires": [
+        {"from": ["controller", "1"], "to": ["rs485", "TXD"], "signal": "tx"},
+        {"from": ["controller", "0"], "to": ["rs485", "RXD"], "signal": "rx"}
+      ]
+    },
+    "laptop": {
+      "label": "Laptop",
+      "construction": "USB adapter",
+      "controller": {"label": "PC"},
+      "parts": {"rs485": {"module": "xy485", "label": "USB-UART adapter with XY-485", "blackbox": true}},
+      "wires": []
+    },
+    "master": {
+      "label": "Bus master",
+      "construction": "header with jumpers",
+      "controller": {"module": "rpi5", "label": "Raspberry Pi 5"},
+      "parts": {
+        "rs485": {"module": "xy485", "label": "XY-485", "blackbox": true},
+        "gps": {"module": "gps_pps", "label": "GPS board", "blackbox": true},
+        "supply": {"module": "supply_5v", "label": "5 V supply"}
+      },
+      "wires": [
+        {"from": ["controller", "GPIO14"], "to": ["rs485", "TXD"], "signal": "tx"},
+        {"from": ["controller", "GPIO15"], "to": ["rs485", "RXD"], "signal": "rx"},
+        {"from": ["controller", "GPIO18"], "to": ["gps", "PPS"], "signal": "pps"}
+      ]
+    }
+  },
+  "links": {
+    "rs485": {
+      "type": "rs485",
+      "label": "RS485 control bus",
+      "baud": 115200,
+      "cable": "cat5e_pair",
+      "stations": [
+        {"board": "logger_far", "module": "xy485", "termination": false},
+        {"board": "logger_near", "module": "xy485", "termination": false,
+         "stub_m": {"typ": 0.2, "min": 0.1, "max": 0.3, "unit": "m", "label": "assumed"}},
+        {"board": "laptop", "module": "xy485", "termination": false,
+         "stub_m": {"typ": 0.2, "min": 0.1, "max": 0.3, "unit": "m", "label": "assumed"}},
+        {"board": "master", "module": "xy485", "termination": false}
+      ],
+      "segments_m": [
+        {"typ": 6, "min": 3, "max": 6, "unit": "m", "label": "assumed"},
+        {"typ": 0.3, "min": 0.1, "max": 0.5, "unit": "m", "label": "assumed"},
+        {"typ": 0.3, "min": 0.1, "max": 0.5, "unit": "m", "label": "assumed"}
+      ]
+    },
+    "pps": {
+      "type": "pulse",
+      "label": "GPS pulse per second",
+      "skew_limit_s": 1e-6,
+      "source": {"board": "master", "module": "gps_pps", "port": "PPS"},
+      "runs": [
+        {"to": {"board": "master", "module": "rpi5", "port": "gpio_in"}, "cable": "jumper_pair",
+         "length_m": {"typ": 0.15, "min": 0.05, "max": 0.3, "unit": "m", "label": "assumed"}},
+        {"to": {"board": "logger_near", "module": "teensy41", "port": "gpio_in"}, "cable": "jumper_pair",
+         "length_m": {"typ": 0.3, "min": 0.1, "max": 0.6, "unit": "m", "label": "assumed"}},
+        {"to": {"board": "logger_far", "module": "teensy41", "port": "gpio_in"}, "cable": "cat5e_pair",
+         "length_m": {"typ": 6, "min": 3, "max": 6.5, "unit": "m", "label": "assumed"},
+         "series_ohm": {"typ": 100, "min": 95, "max": 105, "unit": "ohm", "label": "assumed", "note": "5 % resistor, value not yet chosen by test"}}
+      ]
+    },
+    "feed_far": {
+      "type": "feed",
+      "label": "5 V to the far logger over the bus cable",
+      "source": {"board": "master", "module": "supply_5v", "port": "out"},
+      "load": {"board": "logger_far", "module": "teensy41", "port": "VIN"},
+      "cable": "cat5e_pair",
+      "pairs": 2,
+      "length_m": {"typ": 6, "min": 3, "max": 6.5, "unit": "m", "label": "assumed"},
+      "fuse_ohm": {"typ": 0.5, "min": 0.1, "max": 1.5, "unit": "ohm", "label": "assumed", "note": "resettable 0.5 A fuse; read its data sheet or measure"}
+    }
+  }
+}
